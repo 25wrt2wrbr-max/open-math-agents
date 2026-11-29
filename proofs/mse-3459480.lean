@@ -1,19 +1,21 @@
 import OMAStatements.S_mse_3459480
 
+open Polynomial
+
 open CategoryTheory
 
 noncomputable def lts3459480_polyHomEquiv (R : Type) [CommRing R] :
     (Polynomial R →+* ZMod 2) ≃ (R →+* ZMod 2) × ZMod 2 where
-  toFun f := (f.comp Polynomial.C, f Polynomial.X)
-  invFun x := Polynomial.eval₂RingHom x.1 x.2
+  toFun f := (f.comp C, f X)
+  invFun x := eval₂RingHom x.1 x.2
   left_inv f := by
-    apply Polynomial.ringHom_ext'
-    · exact Polynomial.eval₂RingHom_comp_C _ _
-    · simp [Polynomial.coe_eval₂RingHom]
+    apply ringHom_ext'
+    · exact eval₂RingHom_comp_C _ _
+    · simp [coe_eval₂RingHom]
   right_inv x := by
     apply Prod.ext
-    · exact Polynomial.eval₂RingHom_comp_C _ _
-    · simp [Polynomial.coe_eval₂RingHom]
+    · exact eval₂RingHom_comp_C _ _
+    · simp [coe_eval₂RingHom]
 
 lemma lts3459480_polyHomCard (R : Type) [CommRing R] :
     Nat.card (Polynomial R →+* ZMod 2) = Nat.card (R →+* ZMod 2) * 2 := by
@@ -54,51 +56,51 @@ theorem lts3459480_retract (S : CommRingCat.{0})
     (r : CommRingCat.of (Polynomial ℤ) ⟶ S) (hr : i ≫ r = 𝟙 S) :
     Nonempty (S ≅ CommRingCat.of ℤ) ∨ Nonempty (S ≅ CommRingCat.of (Polynomial ℤ)) := by
   let e : Polynomial ℤ →+* Polynomial ℤ := (r ≫ i).hom
-  let p : Polynomial ℤ := e Polynomial.X
+  let p : Polynomial ℤ := e X
   have hri (s : S) : r (i s) = s := by
     simpa only [CommRingCat.comp_apply, CommRingCat.id_apply] using
       congrArg (fun f : S ⟶ S => f s) hr
   have hfix (s : S) : e (i s) = i s := by
     change i (r (i s)) = i s
     rw [hri]
-  have hC (z : ℤ) : e (Polynomial.C z) = Polynomial.C z :=
-    DFunLike.congr_fun ((e.comp Polynomial.C).ext_int Polynomial.C) z
+  have hC (z : ℤ) : e (C z) = C z :=
+    DFunLike.congr_fun ((e.comp C).ext_int C) z
   have hcomp (f : Polynomial ℤ) : e f = f.comp p := by
-    have he : e = Polynomial.compRingHom p := by
-      apply Polynomial.ringHom_ext
+    have he : e = compRingHom p := by
+      apply ringHom_ext
       · intro z
-        change e (Polynomial.C z) = (Polynomial.C z).comp p
-        rw [Polynomial.C_comp, hC]
-      · change p = Polynomial.X.comp p
-        rw [Polynomial.X_comp]
+        change e (C z) = (C z).comp p
+        rw [C_comp, hC]
+      · change p = X.comp p
+        rw [X_comp]
     exact DFunLike.congr_fun he f
   by_cases hp : p.natDegree = 0
-  · have hc (f : Polynomial ℤ) : e f = Polynomial.C (f.eval (p.coeff 0)) := by
+  · have hc (f : Polynomial ℤ) : e f = C (f.eval (p.coeff 0)) := by
       calc
         e f = f.comp p := hcomp f
-        _ = f.comp (Polynomial.C (p.coeff 0)) :=
-          congrArg f.comp (Polynomial.eq_C_of_natDegree_eq_zero hp)
-        _ = _ := Polynomial.comp_C
+        _ = f.comp (C (p.coeff 0)) :=
+          congrArg f.comp (eq_C_of_natDegree_eq_zero hp)
+        _ = _ := comp_C
     left
     refine ⟨{
-      hom := i ≫ CommRingCat.ofHom (Polynomial.evalRingHom (p.coeff 0))
-      inv := CommRingCat.ofHom Polynomial.C ≫ r
+      hom := i ≫ CommRingCat.ofHom (evalRingHom (p.coeff 0))
+      inv := CommRingCat.ofHom C ≫ r
       hom_inv_id := ?_
       inv_hom_id := ?_ }⟩
     · apply CommRingCat.hom_ext
       ext s
-      change r (Polynomial.C ((i s).eval (p.coeff 0))) = s
+      change r (C ((i s).eval (p.coeff 0))) = s
       rw [← hc, hfix, hri]
     · apply CommRingCat.hom_ext
       ext z
-      change (e (Polynomial.C z)).eval (p.coeff 0) = z
-      rw [hcomp, Polynomial.C_comp, Polynomial.eval_C]
+      change (e (C z)).eval (p.coeff 0) = z
+      rw [hcomp, C_comp, eval_C]
   · have hzero (f : Polynomial ℤ) (hf : e f = 0) : f = 0 := by
-      have hd := congrArg Polynomial.natDegree hf
-      rw [hcomp, Polynomial.natDegree_comp, Polynomial.natDegree_zero] at hd
+      have hd := congrArg natDegree hf
+      rw [hcomp, natDegree_comp, natDegree_zero] at hd
       have hf0 := (mul_eq_zero.mp hd).resolve_right hp
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hf0, hC] at hf
-      rwa [Polynomial.eq_C_of_natDegree_eq_zero hf0]
+      rw [eq_C_of_natDegree_eq_zero hf0, hC] at hf
+      rwa [eq_C_of_natDegree_eq_zero hf0]
     have hinj : Function.Injective e := by
       intro f g hfg
       apply sub_eq_zero.mp (hzero (f - g) ?_)
@@ -124,7 +126,7 @@ theorem lts3459480_disproof
   obtain ⟨α⟩ : Nonempty (F.obj S ≅ P) := hF Z
   let i : Z ⟶ S := CommRingCat.zIsInitial.to S
   let j : S ⟶ P := F.map i ≫ α.hom
-  let q : S ⟶ Z := j ≫ CommRingCat.ofHom (Polynomial.evalRingHom (0 : ℤ))
+  let q : S ⟶ Z := j ≫ CommRingCat.ofHom (evalRingHom (0 : ℤ))
   let r : P ⟶ S := α.inv ≫ F.map q
   have hiq : i ≫ q = 𝟙 Z := CommRingCat.zIsInitial.hom_ext _ _
   have hjr : j ≫ r = 𝟙 S := by
